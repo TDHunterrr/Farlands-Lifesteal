@@ -20,6 +20,7 @@ public class FarlandsLifestealPlugin extends JavaPlugin {
     private static FarlandsLifestealPlugin instance;
     private final Map<UUID, Location> pendingTeleports = new HashMap<>();
     private final Map<UUID, Double> pendingHealth = new HashMap<>();
+    private final Map<UUID, Integer> prestigeLevels = new HashMap<>();
     private File dataFile;
     private YamlConfiguration dataConfig;
     private boolean folia;
@@ -50,6 +51,10 @@ public class FarlandsLifestealPlugin extends JavaPlugin {
         if (getCommand("revive") != null) {
             getCommand("revive").setExecutor(commands);
             getCommand("revive").setTabCompleter(commands);
+        }
+        if (getCommand("prestige") != null) {
+            getCommand("prestige").setExecutor(commands);
+            getCommand("prestige").setTabCompleter(commands);
         }
 
         // Register event listener
@@ -143,6 +148,17 @@ public class FarlandsLifestealPlugin extends JavaPlugin {
         return pendingHealth.containsKey(uuid);
     }
 
+    public int getPrestige(UUID uuid) {
+        return prestigeLevels.getOrDefault(uuid, 0);
+    }
+
+    public int incrementPrestige(UUID uuid) {
+        int next = getPrestige(uuid) + 1;
+        prestigeLevels.put(uuid, next);
+        savePluginData();
+        return next;
+    }
+
     private void loadPluginData() {
         dataFile = new File(getDataFolder(), "data.yml");
         if (!dataFile.exists()) {
@@ -171,6 +187,15 @@ public class FarlandsLifestealPlugin extends JavaPlugin {
                 } catch (IllegalArgumentException ignored) {}
             }
         }
+
+        if (dataConfig.contains("prestige")) {
+            for (String key : dataConfig.getConfigurationSection("prestige").getKeys(false)) {
+                try {
+                    UUID uuid = UUID.fromString(key);
+                    prestigeLevels.put(uuid, dataConfig.getInt("prestige." + key));
+                } catch (IllegalArgumentException ignored) {}
+            }
+        }
     }
 
     private void savePluginData() {
@@ -180,6 +205,9 @@ public class FarlandsLifestealPlugin extends JavaPlugin {
 
         dataConfig.set("health", null);
         pendingHealth.forEach((uuid, hp) -> dataConfig.set("health." + uuid, hp));
+
+        dataConfig.set("prestige", null);
+        prestigeLevels.forEach((uuid, level) -> dataConfig.set("prestige." + uuid, level));
 
         try {
             dataConfig.save(dataFile);

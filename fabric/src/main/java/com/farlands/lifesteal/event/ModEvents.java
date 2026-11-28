@@ -90,27 +90,37 @@ public class ModEvents {
         }
     }
 
+    private static InteractionResult consumeHeart(ServerPlayer player, ItemStack stack) {
+        AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealthAttr == null) {
+            return InteractionResult.FAIL;
+        }
+
+        MinecraftServer server = player.level().getServer();
+        int prestige = server != null ? LifestealState.getPrestige(server, player.getUUID()) : 0;
+        double maxHealthCap = LifestealConstants.getMaxHealthForPrestige(prestige);
+
+        double currentMax = maxHealthAttr.getBaseValue();
+        if (currentMax < maxHealthCap) {
+            maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
+            player.setHealth(player.getHealth() + (float) LifestealConstants.HEALTH_PER_HEART);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+            player.sendSystemMessage(Component.literal("You gained 1 heart!").withStyle(ChatFormatting.GREEN));
+            return InteractionResult.SUCCESS;
+        } else {
+            player.sendSystemMessage(Component.literal("You already have the maximum amount of hearts!").withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
+        }
+    }
+
     public static InteractionResult onUseItem(ServerPlayer player, net.minecraft.world.level.Level level, InteractionHand hand) {
         if (level.isClientSide()) return InteractionResult.PASS;
         ItemStack stack = player.getItemInHand(hand);
 
         if (ServerItems.isHeart(stack)) {
-            AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHealthAttr != null) {
-                double currentMax = maxHealthAttr.getBaseValue();
-                if (currentMax < LifestealConstants.MAX_HEALTH) {
-                    maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
-                    player.setHealth(player.getHealth() + (float) LifestealConstants.HEALTH_PER_HEART);
-                    if (!player.isCreative()) {
-                        stack.shrink(1);
-                    }
-                    player.sendSystemMessage(Component.literal("You gained 1 heart!").withStyle(ChatFormatting.GREEN));
-                    return InteractionResult.SUCCESS;
-                } else {
-                    player.sendSystemMessage(Component.literal("You already have the maximum amount of hearts!").withStyle(ChatFormatting.RED));
-                    return InteractionResult.FAIL;
-                }
-            }
+            return consumeHeart(player, stack);
         }
 
         return InteractionResult.PASS;
@@ -121,23 +131,7 @@ public class ModEvents {
         ItemStack stack = player.getItemInHand(hand);
 
         if (ServerItems.isHeart(stack)) {
-            AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHealthAttr != null) {
-                double currentMax = maxHealthAttr.getBaseValue();
-                if (currentMax < LifestealConstants.MAX_HEALTH) {
-                    maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
-                    player.setHealth(player.getHealth() + (float) LifestealConstants.HEALTH_PER_HEART);
-                    if (!player.isCreative()) {
-                        stack.shrink(1);
-                    }
-                    player.sendSystemMessage(Component.literal("You gained 1 heart!").withStyle(ChatFormatting.GREEN));
-                    return InteractionResult.SUCCESS;
-                } else {
-                    player.sendSystemMessage(Component.literal("You already have the maximum amount of hearts!").withStyle(ChatFormatting.RED));
-                    return InteractionResult.FAIL;
-                }
-            }
-            return InteractionResult.FAIL;
+            return consumeHeart(player, stack);
         }
 
         if (ServerItems.isReviveToken(stack)) {

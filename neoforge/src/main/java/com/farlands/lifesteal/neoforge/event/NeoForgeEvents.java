@@ -40,6 +40,7 @@ public class NeoForgeEvents {
         LifestealCommands.registerWithdrawCommand(event.getDispatcher());
         LifestealCommands.registerRemoveCommand(event.getDispatcher());
         LifestealCommands.registerReviveCommand(event.getDispatcher());
+        LifestealCommands.registerPrestigeCommand(event.getDispatcher());
     }
 
     @SubscribeEvent
@@ -184,6 +185,32 @@ public class NeoForgeEvents {
         }
     }
 
+    private InteractionResult consumeHeart(ServerPlayer player, ItemStack stack) {
+        AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealthAttr == null) {
+            return InteractionResult.FAIL;
+        }
+
+        MinecraftServer server = player.level().getServer();
+        int prestige = server != null ? LifestealState.getPrestige(server, player.getUUID()) : 0;
+        double maxHealthCap = LifestealConstants.getMaxHealthForPrestige(prestige);
+
+        double currentMax = maxHealthAttr.getBaseValue();
+        if (currentMax < maxHealthCap) {
+            maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
+            player.setHealth(player.getHealth() + (float) LifestealConstants.HEALTH_PER_HEART);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+            player.sendSystemMessage(Component.literal("You gained 1 heart!").withStyle(ChatFormatting.GREEN));
+            return InteractionResult.SUCCESS;
+        } else {
+            player.sendSystemMessage(Component.literal("You already have the maximum amount of hearts!")
+                    .withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
+        }
+    }
+
     @SubscribeEvent
     public void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         if (event.getLevel().isClientSide())
@@ -193,25 +220,9 @@ public class NeoForgeEvents {
 
         ItemStack stack = event.getItemStack();
         if (ServerItems.isHeart(stack)) {
-            AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHealthAttr != null) {
-                double currentMax = maxHealthAttr.getBaseValue();
-                if (currentMax < LifestealConstants.MAX_HEALTH) {
-                    maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
-                    player.setHealth(player.getHealth() + (float) LifestealConstants.HEALTH_PER_HEART);
-                    if (!player.isCreative()) {
-                        stack.shrink(1);
-                    }
-                    player.sendSystemMessage(Component.literal("You gained 1 heart!").withStyle(ChatFormatting.GREEN));
-                    event.setCancellationResult(InteractionResult.SUCCESS);
-                    event.setCanceled(true);
-                } else {
-                    player.sendSystemMessage(Component.literal("You already have the maximum amount of hearts!")
-                            .withStyle(ChatFormatting.RED));
-                    event.setCancellationResult(InteractionResult.FAIL);
-                    event.setCanceled(true);
-                }
-            }
+            InteractionResult result = consumeHeart(player, stack);
+            event.setCancellationResult(result);
+            event.setCanceled(true);
         }
     }
 
@@ -224,25 +235,9 @@ public class NeoForgeEvents {
 
         ItemStack stack = event.getItemStack();
         if (ServerItems.isHeart(stack)) {
-            AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHealthAttr != null) {
-                double currentMax = maxHealthAttr.getBaseValue();
-                if (currentMax < LifestealConstants.MAX_HEALTH) {
-                    maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
-                    player.setHealth(player.getHealth() + (float) LifestealConstants.HEALTH_PER_HEART);
-                    if (!player.isCreative()) {
-                        stack.shrink(1);
-                    }
-                    player.sendSystemMessage(Component.literal("You gained 1 heart!").withStyle(ChatFormatting.GREEN));
-                    event.setCancellationResult(InteractionResult.SUCCESS);
-                    event.setCanceled(true);
-                } else {
-                    player.sendSystemMessage(Component.literal("You already have the maximum amount of hearts!")
-                            .withStyle(ChatFormatting.RED));
-                    event.setCancellationResult(InteractionResult.FAIL);
-                    event.setCanceled(true);
-                }
-            }
+            InteractionResult result = consumeHeart(player, stack);
+            event.setCancellationResult(result);
+            event.setCanceled(true);
             return;
         }
 

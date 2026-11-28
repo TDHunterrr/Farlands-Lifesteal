@@ -19,6 +19,10 @@ commands:
     description: Revive a banned dead player.
     usage: /revive <player> [hearts]
     permission: farlands.lifesteal.admin
+  prestige:
+    description: Spend 10 hearts to increase your max heart cap by +1.
+    usage: /prestige
+    permission: farlands.lifesteal.use
 
 permissions:
   farlands.lifesteal.use:

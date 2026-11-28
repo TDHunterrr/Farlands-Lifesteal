@@ -16,6 +16,17 @@ public final class LifestealConstants {
     public static final double MIN_HEALTH = 2.0;
     public static final double HEALTH_PER_HEART = 2.0;
 
+    public static final int PRESTIGE_COST_HEARTS = 10;
+    public static final double PRESTIGE_COST_HEALTH = PRESTIGE_COST_HEARTS * HEALTH_PER_HEART;
+
+    public static double getMaxHealthForPrestige(int prestigeLevel) {
+        return MAX_HEALTH + (Math.max(0, prestigeLevel) * HEALTH_PER_HEART);
+    }
+
+    public static int getMaxHeartsForPrestige(int prestigeLevel) {
+        return MAX_HEARTS + Math.max(0, prestigeLevel);
+    }
+
     public static final int SPAWN_PROTECTION_SECONDS = 10;
     public static final int SPAWN_PROTECTION_TICKS = 200;
     public static final int SPAWN_PROTECTION_AMPLIFIER = 4;

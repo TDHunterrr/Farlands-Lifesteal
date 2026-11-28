@@ -24,5 +24,6 @@ public abstract class CommandsMixin {
         LifestealCommands.registerWithdrawCommand(this.dispatcher);
         LifestealCommands.registerRemoveCommand(this.dispatcher);
         LifestealCommands.registerReviveCommand(this.dispatcher);
+        LifestealCommands.registerPrestigeCommand(this.dispatcher);
     }
 }

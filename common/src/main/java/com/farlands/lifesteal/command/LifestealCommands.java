@@ -143,4 +143,40 @@ public class LifestealCommands {
             return 0;
         }
     }
+
+    public static void registerPrestigeCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("prestige")
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    MinecraftServer server = context.getSource().getServer();
+                    AttributeInstance maxHealthAttr = player.getAttribute(Attributes.MAX_HEALTH);
+
+                    if (maxHealthAttr == null) {
+                        return 0;
+                    }
+
+                    double currentMax = maxHealthAttr.getBaseValue();
+                    double newMax = currentMax - LifestealConstants.PRESTIGE_COST_HEALTH;
+
+                    if (newMax <= 0.0) {
+                        context.getSource().sendFailure(
+                                Component.literal("You need more than " + LifestealConstants.PRESTIGE_COST_HEARTS + " hearts to prestige!"));
+                        return 0;
+                    }
+
+                    maxHealthAttr.setBaseValue(newMax);
+                    if (player.getHealth() > newMax) {
+                        player.setHealth((float) newMax);
+                    }
+
+                    int newPrestige = LifestealState.incrementPrestige(server, player.getUUID());
+                    int newCapHearts = LifestealConstants.getMaxHeartsForPrestige(newPrestige);
+
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("Prestige " + newPrestige + "! Your max heart cap is now " + newCapHearts + " hearts!")
+                                    .withStyle(ChatFormatting.GOLD),
+                            false);
+                    return 1;
+                }));
+    }
 }

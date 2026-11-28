@@ -179,6 +179,40 @@ public class PaperCommands implements CommandExecutor, TabCompleter {
             }
         }
 
+        if (cmd.equals("prestige")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(Component.text("This command can only be used by players.", NamedTextColor.RED));
+                return true;
+            }
+
+            AttributeInstance attr = player.getAttribute(getMaxHealthAttribute());
+            if (attr != null) {
+                double currentMax = attr.getBaseValue();
+                double newMax = currentMax - LifestealConstants.PRESTIGE_COST_HEALTH;
+
+                if (newMax <= 0.0) {
+                    sender.sendMessage(Component.text(
+                            "You need more than " + LifestealConstants.PRESTIGE_COST_HEARTS + " hearts to prestige!",
+                            NamedTextColor.RED));
+                    return true;
+                }
+
+                attr.setBaseValue(newMax);
+                if (player.getHealth() > newMax) {
+                    player.setHealth(newMax);
+                }
+
+                int newPrestige = plugin.incrementPrestige(player.getUniqueId());
+                int newCapHearts = LifestealConstants.getMaxHeartsForPrestige(newPrestige);
+
+                sender.sendMessage(Component.text(
+                        "Prestige " + newPrestige + "! Your max heart cap is now " + newCapHearts + " hearts!",
+                        NamedTextColor.GOLD));
+                return true;
+            }
+            return true;
+        }
+
         return false;
     }
 

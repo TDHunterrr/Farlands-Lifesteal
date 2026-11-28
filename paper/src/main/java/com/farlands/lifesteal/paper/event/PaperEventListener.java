@@ -114,7 +114,9 @@ public class PaperEventListener implements Listener {
             AttributeInstance maxHealthAttr = player.getAttribute(getMaxHealthAttribute());
             if (maxHealthAttr != null) {
                 double currentMax = maxHealthAttr.getBaseValue();
-                if (currentMax < LifestealConstants.MAX_HEALTH) {
+                int prestige = plugin.getPrestige(player.getUniqueId());
+                double maxHealthCap = LifestealConstants.getMaxHealthForPrestige(prestige);
+                if (currentMax < maxHealthCap) {
                     maxHealthAttr.setBaseValue(currentMax + LifestealConstants.HEALTH_PER_HEART);
                     player.setHealth(Math.min(player.getHealth() + LifestealConstants.HEALTH_PER_HEART,
                             maxHealthAttr.getBaseValue()));

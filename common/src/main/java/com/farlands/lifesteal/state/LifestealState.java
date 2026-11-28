@@ -18,6 +18,7 @@ public class LifestealState extends SavedData {
 
     public final Map<UUID, BlockPos> pendingTeleports = new HashMap<>();
     public final Map<UUID, Double> pendingHealth = new HashMap<>();
+    public final Map<UUID, Integer> prestigeLevels = new HashMap<>();
 
     public static final Codec<LifestealState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(Codec.STRING, BlockPos.CODEC)
@@ -33,11 +34,19 @@ public class LifestealState extends SavedData {
                         Map<String, Double> map = new HashMap<>();
                         state.pendingHealth.forEach((k, v) -> map.put(k.toString(), v));
                         return map;
+                    }),
+            Codec.unboundedMap(Codec.STRING, Codec.INT)
+                    .optionalFieldOf("prestigeLevels", new HashMap<>())
+                    .forGetter((LifestealState state) -> {
+                        Map<String, Integer> map = new HashMap<>();
+                        state.prestigeLevels.forEach((k, v) -> map.put(k.toString(), v));
+                        return map;
                     }))
-            .apply(instance, (teleports, healths) -> {
+            .apply(instance, (teleports, healths, prestiges) -> {
                 LifestealState state = new LifestealState();
                 teleports.forEach((k, v) -> state.pendingTeleports.put(UUID.fromString(k), v));
                 healths.forEach((k, v) -> state.pendingHealth.put(UUID.fromString(k), v));
+                prestiges.forEach((k, v) -> state.prestigeLevels.put(UUID.fromString(k), v));
                 return state;
             }));
 
@@ -95,7 +104,26 @@ public class LifestealState extends SavedData {
         getServerState(server).addTeleport(uuid, pos);
     }
 
+    public int getPrestige(UUID uuid) {
+        return prestigeLevels.getOrDefault(uuid, 0);
+    }
+
+    public int incrementPrestige(UUID uuid) {
+        int next = getPrestige(uuid) + 1;
+        prestigeLevels.put(uuid, next);
+        setDirty();
+        return next;
+    }
+
     public static void addPendingHealth(MinecraftServer server, UUID uuid, double health) {
         getServerState(server).addPendingHealth(uuid, health);
+    }
+
+    public static int getPrestige(MinecraftServer server, UUID uuid) {
+        return getServerState(server).getPrestige(uuid);
+    }
+
+    public static int incrementPrestige(MinecraftServer server, UUID uuid) {
+        return getServerState(server).incrementPrestige(uuid);
     }
 }
